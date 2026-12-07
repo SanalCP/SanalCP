@@ -262,7 +262,10 @@ php_admin_value[error_reporting] = {{.S.ErrorReporting}}
 php_admin_value[include_path] = {{.S.IncludePath}}
 php_admin_value[open_basedir] = {{if .S.OpenBasedir}}{{.S.OpenBasedir}}{{else}}/home/{{.SK}}/:/tmp/{{end}}
 {{if .S.MailForceExtraParameters}}php_admin_value[mail.force_extra_parameters] = {{.S.MailForceExtraParameters}}{{end}}
-php_admin_value[session.save_path] = {{if .S.SessionSavePath}}{{.S.SessionSavePath}}{{else}}/home/{{.SK}}/tmp{{end}}
+php_admin_value[session.save_path] = {{if .S.SessionSavePath}}{{.S.SessionSavePath}}{{else}}/home/{{.SK}}/tmp/sessions{{end}}
+php_admin_value[session.gc_probability] = 1
+php_admin_value[session.gc_divisor] = 100
+php_admin_value[session.gc_maxlifetime] = 86400
 php_admin_value[upload_tmp_dir] = /home/{{.SK}}/tmp
 php_admin_value[sys_temp_dir] = /home/{{.SK}}/tmp
 
@@ -307,6 +310,7 @@ func ApplyToFilesystem(sk, surum string, s Settings) (socket string, err error) 
 
 	_ = os.MkdirAll(sb.PoolDir, 0755)
 	_ = os.MkdirAll(sb.SockDir, 0755)
+	provisioner.EnsureTenantSessionDir(sk)
 	body, err := RenderPool(sk, sb.SockDir, s)
 	if err != nil {
 		return "", err

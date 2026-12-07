@@ -24,6 +24,8 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+
+	"sanalcp/internal/provisioner"
 )
 
 const panelDomainVhostYol = "/etc/nginx/conf.d/_panel_domain.conf"
@@ -34,13 +36,20 @@ server {
     listen 80;
     listen [::]:80;
     server_name %s;
-    return 301 https://$host$request_uri;
+
+    location /.well-known/acme-challenge/ {
+        root ` + acmeWebroot + `;
+        auth_basic off;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
 }
 
 server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    server_name %s;
+%s    server_name %s;
 
     ssl_certificate     ` + certYol + `;
     ssl_certificate_key ` + keyYol + `;
@@ -69,12 +78,20 @@ server {
 
 var panelDomainServerNameRE = regexp.MustCompile(`(?m)^\s*server_name\s+([A-Za-z0-9.-]+);`)
 
-// HealPort443VhostOnStartup: anahtar başlığından önce yazılmış bir panel alan
-// adı vhost'unu güncel şablonla yeniden yazar. Dosya yoksa ya da zaten
-// günceldse no-op; nginx -t başarısız olursa port443VhostYaz eskisini geri koyar.
+// panelDomainVhostGuncelMi: mevcut _panel_domain.conf güncel şablonun kritik
+// özelliklerini (proxy istemci başlığı + ACME HTTP-01 istisnası) taşıyor mu?
+func panelDomainVhostGuncelMi(icerik string) bool {
+	return strings.Contains(icerik, "X-SanalCP-Istemci") &&
+		strings.Contains(icerik, "/.well-known/acme-challenge/")
+}
+
+// HealPort443VhostOnStartup: eski şablonla yazılmış bir panel alan adı vhost'unu
+// (proxy anahtar başlığı veya ACME HTTP-01 istisnası eksikse) güncel şablonla
+// yeniden yazar. Dosya yoksa ya da zaten güncelse no-op; nginx -t başarısız olursa
+// port443VhostYaz eskisini geri koyar.
 func HealPort443VhostOnStartup() {
 	mevcut, err := os.ReadFile(panelDomainVhostYol)
-	if err != nil || strings.Contains(string(mevcut), "X-SanalCP-Istemci") {
+	if err != nil || panelDomainVhostGuncelMi(string(mevcut)) {
 		return
 	}
 	m := panelDomainServerNameRE.FindStringSubmatch(string(mevcut))
@@ -90,8 +107,12 @@ func HealPort443VhostOnStartup() {
 // port443VhostYaz: panel domaini için 443'te (port'suz) bir SNI bloğu yazar ve nginx'i
 // güvenle yeniden yükler. nginx -t başarısız olursa ESKİ içerik geri yüklenir (veya
 // dosya yoksa silinir) — panelin :8443 erişimi bu adımdan ETKİLENMEZ.
+func renderPanelDomainVhost(domain string) string {
+	return fmt.Sprintf(panelDomainVhostSablon, domain, provisioner.Listen443SSLBlock(), domain)
+}
+
 func port443VhostYaz(domain string) error {
-	icerik := fmt.Sprintf(panelDomainVhostSablon, domain, domain)
+	icerik := renderPanelDomainVhost(domain)
 	yedek, yedekErr := os.ReadFile(panelDomainVhostYol)
 	yedekVar := yedekErr == nil
 

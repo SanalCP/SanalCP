@@ -8,9 +8,12 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/http/cookiejar"
+	"net/url"
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"sanalcp/internal/httpx"
@@ -163,7 +166,42 @@ func ssrfSafeDialContext(ctx context.Context, network, addr string) (net.Conn, e
 	return conn, nil
 }
 
+// probeJars: her izlenen host için kalıcı cookie jar. Oturum başlatan PHP
+// sitelerinde (PHPSESSID) monitörün her 5 dakikada bir yeni oturum dosyası
+// üretip inode kotasını doldurmasını engeller.
+var (
+	probeJarsMu sync.Mutex
+	probeJars   = map[string]*cookiejar.Jar{}
+)
+
+func jarForTarget(targetURL string) http.CookieJar {
+	u, err := url.Parse(targetURL)
+	if err != nil || u.Host == "" {
+		return nil
+	}
+	key := strings.ToLower(u.Host)
+	probeJarsMu.Lock()
+	defer probeJarsMu.Unlock()
+	if j, ok := probeJars[key]; ok {
+		return j
+	}
+	if len(probeJars) >= 512 {
+		// Bellek sınırı: çok fazla geçici host birikirse sıfırla.
+		probeJars = map[string]*cookiejar.Jar{}
+	}
+	j, err := cookiejar.New(nil)
+	if err != nil {
+		return nil
+	}
+	probeJars[key] = j
+	return j
+}
+
 func probe(targetURL string) DomainHealth {
+	return probeWithDialer(targetURL, ssrfSafeDialContext)
+}
+
+func probeWithDialer(targetURL string, dialFn func(context.Context, string, string) (net.Conn, error)) DomainHealth {
 	res := DomainHealth{URL: targetURL}
 
 	tlsCfg := &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}
@@ -171,11 +209,12 @@ func probe(targetURL string) DomainHealth {
 		TLSClientConfig:       tlsCfg,
 		DisableKeepAlives:     true,
 		ResponseHeaderTimeout: 6 * time.Second,
-		DialContext:           ssrfSafeDialContext,
+		DialContext:           dialFn,
 	}
 	client := &http.Client{
 		Transport: tr,
 		Timeout:   8 * time.Second,
+		Jar:       jarForTarget(targetURL),
 		// 5 yönlendirmeye kadar takip et
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
@@ -185,11 +224,23 @@ func probe(targetURL string) DomainHealth {
 		},
 	}
 
+	doReq := func(method string) (*http.Response, error) {
+		req, err := http.NewRequest(method, targetURL, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", "SanalCP-Monitor/1.0")
+		req.Header.Set("Accept", "text/html,*/*")
+		return client.Do(req)
+	}
+
 	start := time.Now()
-	req, _ := http.NewRequest("GET", targetURL, nil)
-	req.Header.Set("User-Agent", "SanalCP-Monitor/1.0")
-	req.Header.Set("Accept", "text/html,*/*")
-	resp, err := client.Do(req)
+	// Önce HEAD dene (gövde indirme maliyetini azaltır); 405/501 dönen sitelerde GET'e düş.
+	resp, err := doReq(http.MethodHead)
+	if err == nil && (resp.StatusCode == http.StatusMethodNotAllowed || resp.StatusCode == http.StatusNotImplemented) {
+		resp.Body.Close()
+		resp, err = doReq(http.MethodGet)
+	}
 	res.YanitSuresiMs = float64(time.Since(start).Microseconds()) / 1000.0
 	if err != nil {
 		res.Hata = err.Error()

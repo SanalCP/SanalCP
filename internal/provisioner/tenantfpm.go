@@ -191,8 +191,8 @@ func tenantPMMaxChildren(db *sql.DB, domainID int64) int {
 	}
 	if ram > 0 {
 		c := ram / 64
-		if c < 4 {
-			c = 4
+		if c < 8 {
+			c = 8
 		}
 		return c
 	}
@@ -326,7 +326,10 @@ func renderTenantPool(db *sql.DB, sk string, domainID int64) string {
 	fmt.Fprintf(&b, "php_admin_value[disable_functions] = %s\n", ps.DisableFunctions)
 	fmt.Fprintf(&b, "php_admin_value[upload_tmp_dir] = /home/%s/tmp\n", sk)
 	fmt.Fprintf(&b, "php_admin_value[sys_temp_dir] = /home/%s/tmp\n", sk)
-	fmt.Fprintf(&b, "php_admin_value[session.save_path] = /home/%s/tmp\n", sk)
+	fmt.Fprintf(&b, "php_admin_value[session.save_path] = /home/%s/tmp/sessions\n", sk)
+	b.WriteString("php_admin_value[session.gc_probability] = 1\n")
+	b.WriteString("php_admin_value[session.gc_divisor] = 100\n")
+	b.WriteString("php_admin_value[session.gc_maxlifetime] = 86400\n")
 	fmt.Fprintf(&b, "php_admin_value[memory_limit] = %s\n", ps.MemoryLimit)
 	fmt.Fprintf(&b, "php_admin_value[max_execution_time] = %d\n", ps.MaxExecutionTime)
 	fmt.Fprintf(&b, "php_admin_value[max_input_time] = %d\n", ps.MaxInputTime)
@@ -456,6 +459,7 @@ func EnableTenantFPM(db *sql.DB, domainID int64, sk, surum string) (string, erro
 	cfgDir := tenantCfgDir(sk)
 	_ = os.MkdirAll(cfgDir, 0755)
 	_ = os.MkdirAll(tenantLogDir, 0755)
+	EnsureTenantSessionDir(sk)
 
 	// 1) pool.conf (yedekle → rollback için)
 	poolPath := filepath.Join(cfgDir, "pool.conf")
@@ -524,6 +528,10 @@ func EnableTenantFPM(db *sql.DB, domainID int64, sk, surum string) (string, erro
 			return "", fmt.Errorf("nginx per-tenant re-render: %w", err)
 		}
 	}
+	// Geçiş başarılı: artık eski paylaşılan .conf.bak kopyasına gerek yok (rollback
+	// gerektiğinde RollbackToSharedFPM temiz pool yazar) — teşhis sırasında yanıltıcı
+	// kopya bırakmamak için sil.
+	_ = os.Remove(filepath.Join(ay.PoolDir, sk+".conf.bak"))
 	return socket, nil
 }
 
@@ -626,6 +634,10 @@ func EnsureTenantFPMOnStartup() {
 		// (or. yazilamaz www-error.log error_log override'i -> fatal'lari yutuyordu)
 		// guvenle duzeltir. php-fpm -t dogrular; bozuksa geri alir; graceful reload.
 		repairTenantPoolDrift(d.id, d.sk, d.php)
+		// Eski paylaşılan pool.d/<sk>.conf.bak artıklarını temizle (yanıltıcı kopya kalmasın).
+		for _, ay := range phpMap {
+			_ = os.Remove(filepath.Join(ay.PoolDir, d.sk+".conf.bak"))
+		}
 		if out, _ := exec.Command("systemctl", "is-active", tenantUnitName(d.sk)).CombinedOutput(); strings.TrimSpace(string(out)) == "active" {
 			continue
 		}
@@ -655,8 +667,10 @@ func repairTenantPoolDrift(domainID int64, sk, surum string) {
 	}
 	want := renderTenantPool(pkgDB, sk, domainID)
 	if string(cur) == want {
+		EnsureTenantSessionDir(sk)
 		return // drift yok → no-op
 	}
+	EnsureTenantSessionDir(sk)
 	ay := phpMap[normalizePHP(surum)]
 	if ay.FpmBin == "" {
 		return

@@ -12,6 +12,7 @@ type Durum = {
   ssl_durum: 'yok' | 'aktif' | 'basarisiz'
   ssl_hata?: string
   ssl_bitis?: string
+  ssl_kalan_gun?: number
   sunucu_ip: string
 }
 
@@ -74,9 +75,27 @@ export default function PanelDomain() {
           </div>
 
           {durum?.ssl_durum === 'aktif' && (
-            <div className="mt-2 inline-flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              {t('PanelDomain:ssl_active')}{durum.ssl_bitis ? t('PanelDomain:ssl_valid_until', { date: durum.ssl_bitis }) : ''}{t('PanelDomain:ssl_active_access', { domain: durum.ozel_domain })}
+            <div className="mt-2 space-y-1.5">
+              <div className="inline-flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                {t('PanelDomain:ssl_active')}{durum.ssl_bitis ? t('PanelDomain:ssl_valid_until', { date: durum.ssl_bitis }) : ''}{t('PanelDomain:ssl_active_access', { domain: durum.ozel_domain })}
+              </div>
+              {durum.ssl_kalan_gun !== undefined && durum.ssl_kalan_gun <= 14 && (
+                <div className={`px-3 py-2 rounded-lg text-xs font-medium ${
+                  durum.ssl_kalan_gun <= 3
+                    ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300'
+                    : 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300'
+                }`}>
+                  {durum.ssl_kalan_gun <= 0
+                    ? t('PanelDomain:ssl_expired')
+                    : t('PanelDomain:ssl_expiring_soon', { days: durum.ssl_kalan_gun })}
+                </div>
+              )}
+              {durum.ssl_hata && (
+                <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 text-xs">
+                  {t('PanelDomain:ssl_renew_failed', { error: durum.ssl_hata })}
+                </div>
+              )}
             </div>
           )}
           {durum?.ssl_durum === 'basarisiz' && durum.ssl_hata && (

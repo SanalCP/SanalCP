@@ -57,6 +57,23 @@ func YedekDurum(sonDogrulama string) (Durum, bool) {
 	return "", false
 }
 
+// KotaDurumDegerlendir: disk veya inode kullanım yüzdesini değerlendirir.
+// limit <= 0 ise kota sınırsız/kapalıdır (uygulanmaz).
+// >= %95: Hata (kota doldu / kritik), >= %80: Uyari, < %80: Ok.
+func KotaDurumDegerlendir(kullanilan, limit int) (Durum, int, bool) {
+	if limit <= 0 {
+		return "", 0, false
+	}
+	yuzde := (kullanilan * 100) / limit
+	switch {
+	case yuzde >= 95:
+		return Hata, yuzde, true
+	case yuzde >= 80:
+		return Uyari, yuzde, true
+	}
+	return Ok, yuzde, true
+}
+
 // kalanGun: DomainHealthCard ile aynı yuvarlama (yukarı).
 func kalanGun(bitis, simdi time.Time) int {
 	return int(math.Ceil(bitis.Sub(simdi).Hours() / 24))

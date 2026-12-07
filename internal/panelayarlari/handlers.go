@@ -10,6 +10,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -33,11 +34,12 @@ const (
 type Handlers struct{ DB *sql.DB }
 
 type durumResp struct {
-	OzelDomain string `json:"ozel_domain"`
-	SSLDurum   string `json:"ssl_durum"`
-	SSLHata    string `json:"ssl_hata,omitempty"`
-	SSLBitis   string `json:"ssl_bitis,omitempty"`
-	SunucuIP   string `json:"sunucu_ip"`
+	OzelDomain  string `json:"ozel_domain"`
+	SSLDurum    string `json:"ssl_durum"`
+	SSLHata     string `json:"ssl_hata,omitempty"`
+	SSLBitis    string `json:"ssl_bitis,omitempty"`
+	SSLKalanGun *int   `json:"ssl_kalan_gun,omitempty"`
+	SunucuIP    string `json:"sunucu_ip"`
 }
 
 // serverIPv4: cmd/server/main.go'daki detectIPv4() ile aynı, küçük ve tek kullanım
@@ -72,7 +74,11 @@ func (h *Handlers) Durum(w http.ResponseWriter, r *http.Request) {
 	resp.SSLBitis = sslBitis.String
 	// DB tarihi yalnız kurulum anını bilir; acme.sh yenilemelerini dosya söyler.
 	if resp.SSLDurum == "aktif" {
-		if b, err := certBitisOku(certYol); err == nil {
+		if bt, ok := provisioner.CertBitis(certYol, keyYol); ok {
+			resp.SSLBitis = bt.Format("2006-01-02")
+			kalan := int(math.Ceil(bt.Sub(time.Now()).Hours() / 24))
+			resp.SSLKalanGun = &kalan
+		} else if b, err := certBitisOku(certYol); err == nil {
 			resp.SSLBitis = b
 		}
 	}

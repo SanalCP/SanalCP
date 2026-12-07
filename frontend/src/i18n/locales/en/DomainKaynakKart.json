@@ -24,5 +24,9 @@
   "cron_jobs": "Cron jobs",
   "backup": "Backup",
   "backup_size": "Backup size",
-  "domain_count": "Domain count"
+  "domain_count": "Domain count",
+  "quota_inode_warning": "File count (inode) quota is {{pct}}% full.",
+  "quota_inode_critical": "File count (inode) quota is critical ({{pct}}%) — sessions and uploads may fail!",
+  "quota_disk_warning": "Disk quota is {{pct}}% full.",
+  "quota_disk_critical": "Disk quota is critical ({{pct}}%) — write operations may fail!"
 }

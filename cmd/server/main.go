@@ -161,8 +161,10 @@ func main() {
 	}
 
 	provisioner.Init(d) // askıya-alma tutarlılığı için provisioner'a DB handle'ı ver
-	// Panel alan adı (443) vhost'u eski şablondaysa proxy anahtarını taşıyacak şekilde yenile.
+	// Panel alan adı (443) vhost'u eski şablondaysa proxy anahtarını ve ACME
+	// istisnasını taşıyacak şekilde yenile; acme.sh kalıcı logunu aç.
 	panelayarlari.HealPort443VhostOnStartup()
+	panelayarlari.AcmeLogEtkinlestir()
 	if err := sifrekoruma.HealLegacyFiles(context.Background(), d); err != nil {
 		log.Fatalf("şifreli dizin güvenlik göçü: %v", err)
 	}
@@ -330,6 +332,8 @@ func main() {
 	uyariH := &uyari.Handlers{DB: d, Gonderici: uyari.Uretim}
 	go uyari.Run(context.Background(), d)
 	go domains.SSLYenileRun(context.Background(), d)
+	go panelayarlari.PanelSSLYenileRun(context.Background(), d)
+	go provisioner.OturumTemizleRun(context.Background())
 	phpExtH := &phpext.Handlers{DB: d}
 	paketlerH := &paketler.Handlers{DB: d}
 	phpSurumH := &phpsurum.Handlers{DB: d}

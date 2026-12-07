@@ -331,9 +331,7 @@ server {
 }
 
 server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-{{if .HTTP3}}    listen 443 quic;
+{{.Listen443SSL}}{{if .HTTP3}}    listen 443 quic;
     listen [::]:443 quic;
     add_header Alt-Svc 'h3=":443"; ma=86400' always;
 {{end}}    server_name {{.SunucuAdlari}};
@@ -551,9 +549,7 @@ var wwwRedirectTmpl = template.Must(template.New("wr").Parse(`
 server {
     listen 80;
     listen [::]:80;
-{{if .SSL}}    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    ssl_certificate     {{.CertPath}};
+{{if .SSL}}{{.Listen443SSL}}    ssl_certificate     {{.CertPath}};
     ssl_certificate_key {{.KeyPath}};
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_ciphers HIGH:!aNULL:!MD5;
@@ -647,9 +643,7 @@ server {
 }
 {{if .SSL}}
 server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    server_name {{.SunucuAdlari}};
+{{.Listen443SSL}}    server_name {{.SunucuAdlari}};
 
     ssl_certificate     {{.CertPath}};
     ssl_certificate_key {{.KeyPath}};
@@ -695,9 +689,7 @@ server {
 }
 {{if .SSL}}
 server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    server_name {{.SunucuAdlari}};
+{{.Listen443SSL}}    server_name {{.SunucuAdlari}};
 
     ssl_certificate     {{.CertPath}};
     ssl_certificate_key {{.KeyPath}};
@@ -734,7 +726,10 @@ php_admin_value[open_basedir] = /home/{{.User}}/:/tmp/
 php_admin_value[disable_functions] = exec,passthru,shell_exec,system,proc_open,popen,proc_close,proc_get_status,proc_terminate,proc_nice,pcntl_exec,dl,symlink,link,posix_kill,posix_mkfifo,posix_setpgid,posix_setsid,posix_setuid,posix_setgid
 php_admin_value[upload_tmp_dir] = /home/{{.User}}/tmp
 php_admin_value[sys_temp_dir] = /home/{{.User}}/tmp
-php_admin_value[session.save_path] = /home/{{.User}}/tmp
+php_admin_value[session.save_path] = /home/{{.User}}/tmp/sessions
+php_admin_value[session.gc_probability] = 1
+php_admin_value[session.gc_divisor] = 100
+php_admin_value[session.gc_maxlifetime] = 86400
 catch_workers_output = yes
 `))
 
@@ -820,6 +815,56 @@ func HTTP3Destekli() bool {
 	}
 	s := strings.ToLower(string(out))
 	return strings.Contains(s, "http_v3_module") || strings.Contains(s, "quic")
+}
+
+var (
+	http2DirektifOnce sync.Once
+	http2DirektifVar  bool
+	nginxSurumRe      = regexp.MustCompile(`nginx/(\d+)\.(\d+)\.(\d+)`)
+)
+
+// nginxSurumHTTP2Direktif: nginx -v çıktısı >= 1.25.1 ise true döner
+// (standalone "http2 on;" direktifi 1.25.1'de eklendi; eski nginx 1.20'de hata verir).
+func nginxSurumHTTP2Direktif(out string) bool {
+	m := nginxSurumRe.FindStringSubmatch(out)
+	if len(m) != 4 {
+		return false
+	}
+	maj, _ := strconv.Atoi(m[1])
+	min, _ := strconv.Atoi(m[2])
+	pat, _ := strconv.Atoi(m[3])
+	if maj != 1 {
+		return maj > 1
+	}
+	if min != 25 {
+		return min > 25
+	}
+	return pat >= 1
+}
+
+// HTTP2DirektifDestekli: kurulu nginx >= 1.25.1 ise true (cached).
+func HTTP2DirektifDestekli() bool {
+	http2DirektifOnce.Do(func() {
+		out, err := exec.Command("nginx", "-v").CombinedOutput()
+		if err == nil {
+			http2DirektifVar = nginxSurumHTTP2Direktif(string(out))
+		}
+	})
+	return http2DirektifVar
+}
+
+// Listen443SSLBlock: nginx sürümüne göre 443 listen + http2 satırlarını üretir.
+// nginx >= 1.25.1: "listen 443 ssl;" + "http2 on;" (deprecation ve protocol options
+// redefined uyarılarını giderir); daha eski sürümler: "listen 443 ssl http2;".
+func Listen443SSLBlock() string {
+	if HTTP2DirektifDestekli() {
+		return "    listen 443 ssl;\n    listen [::]:443 ssl;\n    http2 on;\n"
+	}
+	return "    listen 443 ssl http2;\n    listen [::]:443 ssl http2;\n"
+}
+
+func (o VhostOpts) Listen443SSL() string {
+	return Listen443SSLBlock()
 }
 
 // SunucuAdlari: server_name direktifinde kullanilacak host listesi. Domain zaten
@@ -1197,7 +1242,7 @@ func Provision(alanAdi, phpSurum string) (*Result, error) {
 		}
 	}
 
-	dirs := []string{"public_html", "logs", "tmp", "ssl", ".cron"}
+	dirs := []string{"public_html", "logs", "tmp", "tmp/sessions", "ssl", ".cron"}
 	for _, d := range dirs {
 		_ = os.MkdirAll(filepath.Join(home, d), 0750)
 	}

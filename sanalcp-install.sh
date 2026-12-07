@@ -874,6 +874,12 @@ if [ -x /root/.acme.sh/acme.sh ]; then
   elif [ -z "$AEMAIL" ]; then
     /root/.acme.sh/acme.sh --register-account --server letsencrypt >/dev/null 2>&1
   fi
+  # acme.sh cron çıktısını /dev/null'a atar; sessiz yenileme hatalarının izi
+  # sunucuda kalsın diye kalıcı log dosyasını aç.
+  if [ -f /root/.acme.sh/account.conf ]; then
+    grep -q "^LOG_FILE=" /root/.acme.sh/account.conf || echo "LOG_FILE='/root/.acme.sh/acme.sh.log'" >> /root/.acme.sh/account.conf
+    grep -q "^LOG_LEVEL=" /root/.acme.sh/account.conf || echo "LOG_LEVEL='1'" >> /root/.acme.sh/account.conf
+  fi
   ok "acme.sh (Let's Encrypt CA + account registered + auto-renew cron)"
 else
   warn "acme.sh install failed — for Let's Encrypt SSL, install manually: curl https://get.acme.sh | sh"

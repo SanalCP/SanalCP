@@ -60,6 +60,8 @@ export default function DomainKaynakKart({ domainId }: { domainId: number | stri
           <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{ozet.plan_adi}</div>
         </div>
 
+        <KotaUyariBanner diskK={ozet.disk_mb.kullanim} diskL={ozet.disk_mb.limit} inoK={ozet.inode_kullanim} inoL={ozet.inode_limit} />
+
         <Bar etiket={t('DomainKaynakKart:disk')} k={ozet.disk_mb.kullanim} l={ozet.disk_mb.limit} birim="MB" renk="indigo" />
         <Bar etiket={t('DomainKaynakKart:inode')} k={ozet.inode_kullanim} l={ozet.inode_limit} birim={t('DomainKaynakKart:unit_inode')} renk="cyan" />
         <Bar etiket={t('DomainKaynakKart:traffic_monthly')} k={ozet.trafik_mb.kullanim} l={ozet.trafik_mb.limit} birim="MB" renk="sky" />
@@ -109,6 +111,31 @@ export default function DomainKaynakKart({ domainId }: { domainId: number | stri
 }
 
 // ----- helpers -----
+function KotaUyariBanner({ diskK, diskL, inoK, inoL }: { diskK: number; diskL: number; inoK: number; inoL: number }) {
+  const { t } = useTranslation(['DomainKaynakKart'])
+  const diskPct = diskL > 0 ? Math.round((diskK / diskL) * 100) : 0
+  const inoPct = inoL > 0 ? Math.round((inoK / inoL) * 100) : 0
+  const kritik = diskPct >= 95 || inoPct >= 95
+  const uyari = !kritik && (diskPct >= 80 || inoPct >= 80)
+  if (!kritik && !uyari) return null
+
+  const mesajlar: string[] = []
+  if (inoPct >= 95) mesajlar.push(t('DomainKaynakKart:quota_inode_critical', { pct: inoPct }))
+  else if (inoPct >= 80) mesajlar.push(t('DomainKaynakKart:quota_inode_warning', { pct: inoPct }))
+  if (diskPct >= 95) mesajlar.push(t('DomainKaynakKart:quota_disk_critical', { pct: diskPct }))
+  else if (diskPct >= 80) mesajlar.push(t('DomainKaynakKart:quota_disk_warning', { pct: diskPct }))
+
+  return (
+    <div className={`mb-3 px-3 py-2 rounded-lg text-xs font-medium space-y-0.5 ${
+      kritik
+        ? 'bg-red-50 dark:bg-red-900/25 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/50'
+        : 'bg-amber-50 dark:bg-amber-900/25 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50'
+    }`}>
+      {mesajlar.map((m, i) => <div key={i}>{m}</div>)}
+    </div>
+  )
+}
+
 // Canlı gradient bar'lar. Sınırsız (limit=0) durumda soluk 8% stub yerine
 // sağa doğru sönümlenen tam-genişlik gradient → "sınırsız/akan" hissi (canlı).
 function Bar({ etiket, k, l, birim, renk }: { etiket: string; k: number; l: number; birim: string; renk: string }) {

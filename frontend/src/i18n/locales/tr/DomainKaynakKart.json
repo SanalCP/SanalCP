@@ -24,5 +24,9 @@
   "cron_jobs": "Cron işi",
   "backup": "Yedek",
   "backup_size": "Yedek boyutu",
-  "domain_count": "Domain sayısı"
+  "domain_count": "Domain sayısı",
+  "quota_inode_warning": "Dosya sayısı (inode) kotası %{{pct}} dolu.",
+  "quota_inode_critical": "Dosya sayısı (inode) kotası kritik (%{{pct}}) — oturum ve dosya yüklemeleri bozulabilir!",
+  "quota_disk_warning": "Disk kotası %{{pct}} dolu.",
+  "quota_disk_critical": "Disk kotası kritik (%{{pct}}) — yazma işlemleri başarısız olabilir!"
 }

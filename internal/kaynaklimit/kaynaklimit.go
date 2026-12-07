@@ -246,7 +246,7 @@ func SystemdSliceSil(sk string) error {
 // gerçek enforcement'ı sağlar; pool yalnız pm.* + php_admin_value taşır.
 
 // hesaplaPMMaxChildren: plandan pm.max_children türetir. Plan değeri >0 ise onu,
-// değilse ram_mb'den max(4, ram_mb/64) (RAM tavanı ile tutarlı → OOM-kill önler),
+// değilse ram_mb'den max(8, ram_mb/64) (RAM tavanı ile tutarlı → OOM-kill önler),
 // hiç yoksa 8.
 func hesaplaPMMaxChildren(l Limitler) int {
 	if l.PMMaxChildren > 0 {
@@ -254,8 +254,8 @@ func hesaplaPMMaxChildren(l Limitler) int {
 	}
 	if l.RAMMB > 0 {
 		c := l.RAMMB / 64
-		if c < 4 {
-			c = 4
+		if c < 8 {
+			c = 8
 		}
 		return c
 	}
