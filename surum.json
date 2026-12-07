@@ -1,6 +1,6 @@
 {
-  "son_surum": "0.9.95",
-  "duyuru": "Kurulum: RHEL ailesinde dnf hata verirse kendi hata mesajı artık ekrana basılır; kurulum yalnızca \"base package install\" deyip durmaz.",
+  "son_surum": "0.9.96",
+  "duyuru": "Panel alan adı ACME düzeltmesi, panel SSL yenileme güvenlik ağı ve uyarıları, PHP oturum temizliği/izolasyonu, SanalCP-Monitor çerez yeniden kullanımı, disk/inode kota uyarıları ve nginx HTTP/2 iyileştirmeleri.",
   "kritik": false,
-  "yayin_tarihi": "2026-11-14"
+  "yayin_tarihi": "2026-12-07"
 }

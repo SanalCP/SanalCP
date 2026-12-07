@@ -13,6 +13,27 @@ sayfa altbilgisinden görebilirsiniz.
 
 ## 0.9.x — Lisans numarası
 
+**0.9.96** (2026-12-07) — Panel ACME, PHP oturum temizliği, monitör çerezleri ve kota uyarıları
+
+- **Panel alan adı ACME doğrulaması düzeltildi.** `_panel_domain.conf` 80 portu bloğuna
+  `/.well-known/acme-challenge/` istisnası eklendi; mevcut kurulumlar açılışta otomatik onarılır.
+- **Sertifika yenileme izlenebilirliği ve uyarıları eklendi.** `acme.sh` için kalıcı log
+  (`/root/.acme.sh/acme.sh.log`) açıldı; panel özel alan adı için 12 saatlik yenileme
+  güvenlik ağı, 14/3 gün kalan süre uyarıları ve Telegram/e-posta + arayüz hata bildirimi eklendi.
+- **PHP oturum birikimi ve klasör izolasyonu çözüldü.** Oturumlar `/home/<tenant>/tmp/sessions`
+  altına ayrıldı, tüm havuz şablonlarında `session.gc_probability=1` etkinleştirildi ve
+  6 saatte bir çalışan arka plan oturum temizleyicisi eklendi.
+- **`SanalCP-Monitor` artık yeni oturum açtırmıyor.** Host bazlı kalıcı cookie jar ile
+  `PHPSESSID` yeniden kullanılır; önce `HEAD` denenir, `405`/`501` durumunda `GET`'e düşülür.
+- **Disk ve inode kota uyarıları eklendi.** `%80` (uyarı) ve `%95` (kritik) eşiklerinde
+  Telegram/e-posta bildirimi ve kaynak kartında uyarı bandı gösterilir.
+- **nginx HTTP/2, PHP-FPM `max_children` ve `.conf.bak` temizliği.** nginx ≥ 1.25.1 için
+  `http2 on;` direktifi kullanılır, varsayılan/Başlangıç `pm.max_children` alt sınırı `4 → 8`
+  yükseltildi ve geçiş sonrası eski `pool.d/<sk>.conf.bak` artıkları temizlenir.
+- **Release imza anahtarı yenilendi** (`SHA256:IKIcNNghiQZtsMpbfuG6bsgRKFw2QSrPJNIpXQAayCQ`).
+  Mevcut kurulu sunucularda güncelleme öncesi `/etc/sanalcp/release-signers` dosyası
+  yeni açık anahtarla güncellenmelidir.
+
 **0.9.95** (2026-11-14) — Kurulum hata görünürlüğü
 
 - **RHEL ailesinde `dnf install` hatası artık görünür.** Kurulum betiğinin ortak
