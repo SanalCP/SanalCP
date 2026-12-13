@@ -22,7 +22,7 @@ jobs:
     name: Kurulum betiği — üretim ve atomik yayın testleri
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: python3 scripts/installer-bootstrap-test.py
       - name: Güncelleme — release imza doğrulaması
         run: bash scripts/release-imza-test.sh
@@ -31,7 +31,7 @@ jobs:
     name: Kurtarma — izole rollback kabul testi
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Sağlıksız sürümde tam rollback
         run: |
           bash scripts/recovery-acceptance-test.sh
@@ -42,16 +42,16 @@ jobs:
     name: Go — vet, test, gofmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Üretimde dağıtılan binary ile aynı toolchain hattı, daima en güncel yama
       # sürümü — stdlib açıkları yalnızca yamayla kapanır. go.mod'un dil sürümü
       # 1.26.0'dır (golang.org/x/crypto v0.56.0 `go 1.26.0` istiyor); binary de
       # 1.26 ile derlenir, çünkü 1.24 ve 1.25 hatları 1.27.0 çıkınca destekten düştü.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           # go.mod'daki toolchain direktifiyle AYNI yama sürümü — stdlib
-          # açıkları yalnız yamayla kapanır (1.26.9: GO-2026-66xx serisi).
+          # açıkları yalnız yamayla kapanır.
           go-version-file: 'go.mod'
           cache: true
 
@@ -92,8 +92,8 @@ jobs:
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: 'go.mod'
       - name: Test internal auth dosyası
@@ -105,75 +105,19 @@ jobs:
           SANALCP_PMA_TEST_DSN: 'root:pma-test-only@tcp(127.0.0.1:3306)/?parseTime=true'
         run: go test -race -count=1 -v ./internal/pma
 
-  govulncheck:
-    name: Go — bağımlılık/stdlib açık taraması
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      # 🔴 Tarama, üretimde kullanılan Go sürümüyle yapılmalıdır: stdlib açıkları
-      # kullanılan toolchain'in yama sürümüne bağlıdır. Daha yeni bir Go ile
-      # taramak stdlib'i yamalı gösterip yanlış bir güvenlik hissi verirdi.
-      # cache=false: 1.26.x cache'i bir önceki koşuda 1.26.5'i çekmişti ve
-      # yamalar çıksa bile aynı sürümle taranıyordu — stdlib'i yamalı görmek
-      # için her koşuda latest (1.26.x serisi) indirilmeli.
-      - uses: actions/setup-go@v5
-        with:
-          # go.mod'daki toolchain ile aynı — tarama ile üretim binary'si
-          # farklı stdlib yamaları görmesin. cache=false: her koşuda güncel
-          # toolchain indirilsin (bkz. önceki not).
-          go-version-file: 'go.mod'
-          cache: false
-
-      # Sürüm pinli; açık VERİTABANI her koşuda canlı çekilir, dolayısıyla pin
-      # taramanın güncelliğini etkilemez.
-      - name: govulncheck kur
-        run: go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
-
-      - name: govulncheck (kaynak)
-        run: |
-          "$(go env GOPATH)/bin/govulncheck" ./...
-
-      # Kaynak taraması yalnızca CI'nın derlediği kodu görür. Kurulumlara giden
-      # şey depoda commit'li ÖNCEDEN DERLENMİŞ binary'dir; onu ayrıca tarıyoruz.
-      # Binary eski bir Go yama sürümüyle derlendiyse bu adım kırmızı olur —
-      # çözüm scripts/package-release.sh'yi güncel toolchain ile koşmaktır.
-      #
-      # Binary, package-release.sh'de `-ldflags "-s -w"` ile sembol tablosu
-      # silinerek üretilir. govulncheck binary modunda sembol bulamayınca modül
-      # düzeyine düşer ve golang.org/x/crypto'nun "openpgp paketi bakımsız"
-      # uyarısını (GO-2026-5932, Fixed in: N/A), openpgp binary'de HİÇ
-      # bulunmasa bile raporlar. Bu yüzden o tek kaydı istisna tutuyoruz — ama
-      # istisnanın geçerliliğini önce import grafiğinden doğruluyoruz, böylece
-      # ileride biri gerçekten openpgp'yi import ederse CI susmaz.
-      - name: govulncheck (dağıtılan binary)
-        run: |
-          set -uo pipefail
-          if go list -deps ./cmd/server | grep -q 'golang.org/x/crypto/openpgp'; then
-            echo "::error::cmd/server artık openpgp'yi import ediyor — GO-2026-5932 istisnası geçersiz"
-            exit 1
-          fi
-          "$(go env GOPATH)/bin/govulncheck" -mode=binary assets/sanalcp-server \
-            > binary-tarama.txt 2>&1 || true
-          cat binary-tarama.txt
-          kalan=$(grep -oE 'GO-[0-9]{4}-[0-9]+' binary-tarama.txt \
-                  | sort -u | grep -v '^GO-2026-5932$' || true)
-          if [ -n "$kalan" ]; then
-            echo "::error::dağıtılan binary'de açık: $kalan"
-            exit 1
-          fi
-          echo "✓ dağıtılan binary temiz (bilinen istisna: GO-2026-5932)"
+  security:
+    uses: ./.github/workflows/security.yml
 
   frontend:
-    name: Frontend — test, lint, tip kontrolü, build, npm audit
+    name: Frontend — test, lint, tip kontrolü, build
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22.x'
           cache: npm
@@ -191,10 +135,3 @@ jobs:
       # `npm run build` = `tsc -b && vite build` — tip kontrolü buraya dahildir.
       - name: build
         run: npm run build
-
-      # --omit=dev: kalan açıklar yalnızca tailwindcss'in build zincirinde
-      # (braces/chokidar/micromatch/fast-glob). Bunlar devDependency'dir ve
-      # üretime (dist/) hiç girmez; `npm ci --omit=dev` ile kurulmazlar.
-      # Tailwind 4'e geçiş kırıcı değişiklik — ayrı iş.
-      - name: npm audit
-        run: npm audit --omit=dev --audit-level=high

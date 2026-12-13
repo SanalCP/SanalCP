@@ -18,11 +18,17 @@ permissions:
 concurrency: publish-installer
 
 jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+
   publish-installer:
+    needs: security
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Yayın betiği testleri
         run: python3 scripts/installer-bootstrap-test.py
@@ -32,6 +38,7 @@ jobs:
         env:
           REPO: ${{ github.repository }}
           REQUESTED_TAG: ${{ inputs.tag || github.ref_name }}
+          CHECKED_REF: ${{ needs.security.outputs.revision }}
         run: |
           set -euo pipefail
           [[ "$REQUESTED_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
@@ -48,6 +55,9 @@ jobs:
           fi
           git fetch --no-tags --depth=1 origin "refs/tags/$REQUESTED_TAG"
           REF=$(git rev-parse 'FETCH_HEAD^{commit}')
+          [[ "$REF" == "$CHECKED_REF" ]] || {
+            echo "::error::Etiket güvenlik taramasından sonra değişti"; exit 1;
+          }
           VERSION=$(git show "$REF:surum.json" | jq -er '.son_surum')
           [[ "$VERSION" = "${REQUESTED_TAG#v}" ]] || {
             echo "::error::Etiket ve surum.json uyuşmuyor"; exit 1;
