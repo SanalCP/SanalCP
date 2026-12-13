@@ -120,7 +120,7 @@ func csrfIzinliHostlar() []string {
 // hostAyikla: "https://sunucu:8443/yol" → "sunucu". Şema yoksa "" döner.
 func hostAyikla(s string) string {
 	u, err := url.Parse(strings.TrimSpace(s))
-	if err != nil || u.Scheme == "" || u.Host == "" {
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil {
 		return ""
 	}
 	return hostname(u.Host)

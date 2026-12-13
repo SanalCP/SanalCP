@@ -20,6 +20,9 @@ func TestPanelDomainVhostSablonACME(t *testing.T) {
 	if !panelDomainVhostGuncelMi(out) {
 		t.Fatalf("güncel şablon panelDomainVhostGuncelMi=false döndü")
 	}
+	if panelDomainVhostGuncelMi(strings.Replace(out, "access_log off;", "", 1)) {
+		t.Fatal("erişim günlüğü açık şablon güncel sayılmamalı")
+	}
 }
 
 func TestPanelDomainVhostGuncelMiEskiSablon(t *testing.T) {

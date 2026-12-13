@@ -37,17 +37,15 @@ func Parse(secret []byte, raw string) (*Claims, error) {
 		return nil, errors.New("boş token")
 	}
 	c := &Claims{}
-	tok, err := jwt.ParseWithClaims(raw, c, func(t *jwt.Token) (any, error) {
-		if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
-			return nil, errors.New("beklenmeyen alg")
-		}
+	tok, err := jwt.ParseWithClaims(raw, c, func(_ *jwt.Token) (any, error) {
 		return secret, nil
-	})
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+		jwt.WithIssuer("sanalcp"), jwt.WithExpirationRequired())
 	if err != nil || !tok.Valid {
 		return nil, errors.New("geçersiz token")
 	}
-	if c.Issuer != "sanalcp" || c.Role == "" {
-		return nil, errors.New("admin token değil")
+	if c.Role == "" {
+		return nil, errors.New("oturum rolü eksik")
 	}
 	return c, nil
 }

@@ -85,7 +85,7 @@ export default function SettingsPage() {
   // elde edilemez — bu yüzden yeniUretilen ayrı state'te tutulup kullanıcı
   // kapatana kadar ekranda bırakılır.
   const [tokenlar, setTokenlar] = useState<ApiToken[] | null>(null)
-  const [tkAd, setTkAd] = useState(''); const [tkGun, setTkGun] = useState('0')
+  const [tkAd, setTkAd] = useState(''); const [tkGun, setTkGun] = useState('90')
   const [tkYuk, setTkYuk] = useState(false); const [tkErr, setTkErr] = useState('')
   const [yeniUretilen, setYeniUretilen] = useState<{ ad: string; token: string } | null>(null)
 
@@ -100,7 +100,7 @@ export default function SettingsPage() {
     setTkErr(''); setTkYuk(true)
     try {
       const { data } = await api.post('/me/api-tokenlari', {
-        ad: tkAd.trim(), gun_sonra: parseInt(tkGun, 10) || 0,
+        ad: tkAd.trim(), gun_sonra: Number(tkGun),
       })
       setYeniUretilen({ ad: data.ad, token: data.token })
       setTkAd('')

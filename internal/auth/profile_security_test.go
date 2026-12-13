@@ -163,6 +163,9 @@ func TestSelfTwoFASetupUsesSessionAccount(t *testing.T) {
 			if len(rec.Header().Values("Set-Cookie")) != 0 {
 				t.Fatal("setup oturumu değiştirmemeli")
 			}
+			if rec.Header().Get("Cache-Control") != "no-store" {
+				t.Fatal("2FA kurulum yanıtı önbelleğe alınmamalı")
+			}
 		})
 	}
 }

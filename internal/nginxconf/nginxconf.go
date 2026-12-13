@@ -50,6 +50,8 @@ var BilinenHashler = map[string]string{
 	"326c9f550e461cf7b3bf83e9c8c29d4d68c6a4530e84ad0ac43bef8c0a47de1a": "0.5.25-0.9.70",
 	// 0.9.71 — git webhook yolunu erişim günlüğüne yazıyordu, frame-src http: içeriyordu.
 	"52011409e14c19ac0b2583334924e8dde4ab027a155e31789f0bc5ca55404a00": "0.9.71",
+	// Faz 3 öncesi panel şablonu: varsayılan erişim günlüğü ve worker CSP'si yok.
+	"9e08eafdf4f5489a16ec9b46370bad90620d6e71016cb39432e9c9b060853b77": "faz-3-oncesi",
 }
 
 // Hash, verilen içeriğin sha256'sını onaltılık olarak döner.

@@ -112,6 +112,7 @@ func TestMusteriScopeRolMatrisi(t *testing.T) {
 		{"müşteri kendi domainine girer", RolMusteri, 1, true, true, 0, http.StatusOK},
 		{"müşteri başkasının domainine giremez", RolMusteri, 0, true, false, 0, http.StatusForbidden},
 		{"müşteri askıdaki domaine giremez", RolMusteri, 1, true, true, 1, http.StatusForbidden},
+		{"tanımsız rol domaine giremez", "tanimsiz", 0, false, false, 0, http.StatusForbidden},
 	}
 
 	for _, tc := range tablo {
@@ -133,6 +134,9 @@ func TestMusteriScopeRolMatrisi(t *testing.T) {
 
 			if rec.Code != tc.beklenen {
 				t.Errorf("kod = %d, beklenen %d", rec.Code, tc.beklenen)
+			}
+			if err := mock.ExpectationsWereMet(); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}

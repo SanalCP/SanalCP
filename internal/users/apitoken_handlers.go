@@ -66,8 +66,8 @@ func (h *Handlers) APITokenListe(w http.ResponseWriter, r *http.Request) {
 
 type apiTokenOlusturReq struct {
 	Ad string `json:"ad"`
-	// GunSonra: kaç gün sonra sona ersin. 0 = süresiz.
-	GunSonra int `json:"gun_sonra"`
+	// Belirtilmezse 90 gün; açıkça 0 verilirse süresiz.
+	GunSonra *int `json:"gun_sonra"`
 }
 
 // APITokenOlustur — POST /api/v1/me/api-tokenlari
@@ -90,30 +90,38 @@ func (h *Handlers) APITokenOlustur(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "token adı 1-64 karakter olmalı")
 		return
 	}
-	if b.GunSonra < 0 || b.GunSonra > 3650 {
+	gun := 90
+	if b.GunSonra != nil {
+		gun = *b.GunSonra
+	}
+	if gun < 0 || gun > 3650 {
 		httpx.WriteError(w, http.StatusBadRequest, "gün 0-3650 arası olmalı (0=süresiz)")
 		return
 	}
 	// Hesap başına makul bir üst sınır — sızıntı durumunda temizlenmesi gereken
 	// yüzey sınırlı kalsın.
 	var adet int
-	_ = h.DB.QueryRowContext(r.Context(),
-		`SELECT COUNT(*) FROM api_tokenlari WHERE user_id=?`, c.UserID).Scan(&adet)
+	if err := h.DB.QueryRowContext(r.Context(),
+		`SELECT COUNT(*) FROM api_tokenlari WHERE user_id=?`, c.UserID).Scan(&adet); err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "token sayısı doğrulanamadı")
+		return
+	}
 	if adet >= 20 {
 		httpx.WriteError(w, http.StatusBadRequest, "en fazla 20 API token oluşturabilirsiniz")
 		return
 	}
 
 	var bitis any
-	if b.GunSonra > 0 {
-		bitis = time.Now().AddDate(0, 0, b.GunSonra).Format("2006-01-02 15:04:05")
+	if gun > 0 {
+		bitis = time.Now().AddDate(0, 0, gun).Format("2006-01-02 15:04:05")
 	}
 	ham, id, err := auth.APITokenUret(h.DB, c.UserID, b.Ad, bitis)
 	if err != nil {
-		httpx.WriteError(w, http.StatusInternalServerError, "token üretilemedi: "+err.Error())
+		httpx.WriteError(w, http.StatusInternalServerError, "token üretilemedi")
 		return
 	}
 	auth.WriteAudit(h.DB, c.UserID, c.Username, httpx.ClientIP(r), "apitoken.olustur", b.Ad, true)
+	w.Header().Set("Cache-Control", "no-store")
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
 		"ok": true, "id": id, "ad": b.Ad,
 		// Tek gösterim — istemci bunu kaydetmezse bir daha alamaz.

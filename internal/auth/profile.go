@@ -187,6 +187,7 @@ func (h *Handlers) TwoFASetup(w http.ResponseWriter, r *http.Request) {
 	if dataURI, err := TOTPQRDataURI(uri); err == nil {
 		resp["qr_data_uri"] = dataURI
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	httpx.WriteJSON(w, http.StatusOK, resp)
 }
 

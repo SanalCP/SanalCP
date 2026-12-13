@@ -69,8 +69,8 @@ const apiTokenSorgusu = `
 //
 // FAIL-CLOSED: token bulunamazsa, iptal edilmişse, süresi dolmuşsa veya sahibi
 // 'active' değilse hata döner. Rol ve auth_version DB'den TAZE okunur — token'a
-// gömülmez; böylece hesabın rolü değiştiğinde ya da oturumları geçersiz
-// kılındığında token'ın yetkisi de anında değişir.
+// gömülmez; token her istekte güncel rolle çalışır. Tarayıcı oturumlarının
+// iptali API token'ını iptal etmez; token ayrı silinir veya süresi dolar.
 func APITokenSahibi(db *sql.DB, ham string) (*Claims, int64, error) {
 	if db == nil || !APITokenMi(ham) {
 		return nil, 0, ErrAPITokenGecersiz

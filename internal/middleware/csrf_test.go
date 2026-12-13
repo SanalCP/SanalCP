@@ -137,7 +137,7 @@ func TestCSRFRefererFallback(t *testing.T) {
 }
 
 func TestCSRFBozukOriginReddedilir(t *testing.T) {
-	for _, o := range []string{"null", "://", "panel.example.com"} {
+	for _, o := range []string{"null", "://", "panel.example.com", "ftp://panel.example.com", "https://user@panel.example.com"} {
 		if kod := istek(t, http.MethodPost, "panel.example.com", map[string]string{
 			"Origin": o,
 		}); kod != http.StatusForbidden {

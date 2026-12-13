@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -106,6 +107,33 @@ func TestOzetleJailDisiUyeyiReddeder(t *testing.T) {
 	})
 	if _, err := Ozetle(yol, TurTarGz, nil); err == nil {
 		t.Fatal("jail dışına çıkan üye kabul edildi")
+	}
+}
+
+func TestGuvenliCikarArsivLinkiniReddeder(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "site.tar.gz")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gz := gzip.NewWriter(f)
+	tw := tar.NewWriter(gz)
+	if err := tw.WriteHeader(&tar.Header{Name: "takma-ad", Linkname: "index.html", Typeflag: tar.TypeSymlink}); err != nil {
+		t.Fatal(err)
+	}
+	for _, closer := range []interface{ Close() error }{tw, gz, f} {
+		if err := closer.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dest := t.TempDir()
+	if _, err := GuvenliCikar(path, dest, "c_testsite"); !errors.Is(err, ErrUyeSymlink) {
+		t.Fatalf("arşiv üye türü reddedilmedi: %v", err)
+	}
+	entries, err := os.ReadDir(dest)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("çıkarma dizini boş kalmadı: %v, %v", entries, err)
 	}
 }
 

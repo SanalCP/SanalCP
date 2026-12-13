@@ -9,6 +9,7 @@ işlem otomasyona da açıktır.**
   token'ları). Tarayıcıdaki panel oturumu ayrı bir yoldur ve HttpOnly çerezle
   taşınır — JavaScript okuyamaz, bu yüzden arayüz Authorization başlığı kurmaz.
 - İstek/yanıt gövdesi: JSON (`Content-Type: application/json`)
+- Rota bazında roller ve kapsamlar: [API erişim envanteri](API-ERISIM.md)
 
 ### Müşteri oturumu ve hesap güvenliği
 
@@ -31,7 +32,8 @@ Hedef hesap istek gövdesindeki kimlikten değil doğrulanmış oturumdan alın�
 Başarılı parola/2FA değişikliği tarayıcı oturumlarını iptal eder ve çerezi siler;
 yeniden giriş gerekir. Etkinleştirmede kullanılan TOTP kodu tüketilir.
 Müşteriye profil düzenleme (`PUT /me`) veya API token yönetimi yetkisi verilmez.
-Çerezli değişiklik isteklerinde `Origin` başlığı zorunludur.
+Çerezli değişiklik isteklerinde `Origin` ya da geçerli bir `Referer` gerekir.
+Panel tarayıcı API'si cross-origin erişim için CORS izni yayımlamaz.
 
 ---
 
@@ -40,12 +42,19 @@ Müşteriye profil düzenleme (`PUT /me`) veya API token yönetimi yetkisi veril
 **Panel → Profil ve Tercihler → API Token'ları → Yeni token.**
 
 Ham token **yalnız bir kez** gösterilir; sunucuda yalnızca SHA-256 özeti saklanır.
-Kaybederseniz yenisini üretmeniz gerekir.
+Kaybederseniz yenisini üretmeniz gerekir. API'de `gun_sonra` belirtilmezse yeni
+token 90 gün geçerlidir; `1`–`3650` gün veya bilinçli olarak `0` (süresiz)
+seçilebilir. Mevcut token süreleri değişmez.
+
+Yönetici ve bayi yalnız kendi token'ını yönetir. Token sahibinin güncel rolü ve
+kaynak kapsamıyla çalışır; ayrı bir izin listesi yoktur. Hesap devre dışı
+kalınca veya token silinince erişim reddedilir. Parola/2FA değişikliğindeki
+tarayıcı oturumu iptali API token'ını silmez; gerektiğinde ayrıca iptal edin.
 
 API ile de üretebilirsiniz. Panel oturumu **HttpOnly çerezle** taşındığı için
 `/auth/login` yanıtında token dönmez; curl ile bir çerez kavanozu kullanmanız
-gerekir. Panel oturumuyla yapılan state-changing isteklerde `Origin` başlığı
-**zorunludur** (CSRF koruması):
+gerekir. Çerezli değişiklik çağrılarında aşağıdaki gibi `Origin` gönderin
+(CSRF koruması):
 
 ```bash
 PANEL=https://panel.example.com:8443

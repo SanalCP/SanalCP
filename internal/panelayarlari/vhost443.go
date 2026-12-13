@@ -36,6 +36,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name %s;
+    access_log off;
 
     location /.well-known/acme-challenge/ {
         root ` + acmeWebroot + `;
@@ -50,6 +51,8 @@ server {
 
 server {
 %s    server_name %s;
+    # Asıl panel vhost'u, hassas istek alanları olmadan kayıt tutar.
+    access_log off;
 
     ssl_certificate     ` + certYol + `;
     ssl_certificate_key ` + keyYol + `;
@@ -79,14 +82,15 @@ server {
 var panelDomainServerNameRE = regexp.MustCompile(`(?m)^\s*server_name\s+([A-Za-z0-9.-]+);`)
 
 // panelDomainVhostGuncelMi: mevcut _panel_domain.conf güncel şablonun kritik
-// özelliklerini (proxy istemci başlığı + ACME HTTP-01 istisnası) taşıyor mu?
+// özelliklerini (proxy istemci başlığı, ACME ve hassas alanları loglamama) taşıyor mu?
 func panelDomainVhostGuncelMi(icerik string) bool {
 	return strings.Contains(icerik, "X-SanalCP-Istemci") &&
-		strings.Contains(icerik, "/.well-known/acme-challenge/")
+		strings.Contains(icerik, "/.well-known/acme-challenge/") &&
+		strings.Count(icerik, "access_log off;") == 2
 }
 
 // HealPort443VhostOnStartup: eski şablonla yazılmış bir panel alan adı vhost'unu
-// (proxy anahtar başlığı veya ACME HTTP-01 istisnası eksikse) güncel şablonla
+// güncel şablonun kontrolleri eksikse yeni şablonla
 // yeniden yazar. Dosya yoksa ya da zaten güncelse no-op; nginx -t başarısız olursa
 // port443VhostYaz eskisini geri koyar.
 func HealPort443VhostOnStartup() {
