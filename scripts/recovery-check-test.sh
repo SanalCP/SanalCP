@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sanalcp-recovery-check için dış servislere dokunmayan sözleşme testi.
+# sanalcp-recovery-check sözleşme testi. CI geçici servisi verirse gerçek SQL de açılır.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,17 +22,46 @@ for cmd in systemctl curl nginx; do
 exit 0
 EOF
 done
-cat > "$MOCKBIN/mysql" <<'EOF'
+if [[ -n "${SANALCP_DRILL_CONTAINER:-}" ]]; then
+  # Yalnız CI job servisine eriş; hosttaki bir mysql socket'ine bağlanma.
+  [[ "${GITHUB_ACTIONS:-}" == true && "$SANALCP_DRILL_CONTAINER" =~ ^[0-9a-f]{64}$ ]]
+  cat > "$MOCKBIN/mysql" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+sql() {
+  docker exec -i "$SANALCP_DRILL_CONTAINER" sh -c \
+    'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot "$@"' sh "$@"
+}
+
+# Başarılı aktarımın yalnız boş tablo değil, beklenen kayıt olduğunu denetle.
+if [[ "$*" == *"FROM information_schema.tables WHERE table_schema="* ]]; then
+  query="${*: -1}"
+  pattern="table_schema='(sanalcp_drill_[0-9]+_[0-9]+)'"
+  [[ "$query" =~ $pattern ]]
+  schema="${BASH_REMATCH[1]}"
+  [[ "$(sql -N -B -e "SELECT id FROM \`$schema\`.users;")" == 1 ]]
+fi
+sql "$@"
+EOF
+else
+  cat > "$MOCKBIN/mysql" <<'EOF'
 #!/usr/bin/env bash
 if [[ " $* " == *" information_schema.tables "* ]]; then echo 1; exit 0; fi
 cat >/dev/null
 exit 0
 EOF
+fi
 chmod +x "$MOCKBIN"/*
 
 OUT="$(PATH="$MOCKBIN:$PATH" SANAL_DBDIR="$DBDIR" SANAL_HEALTH=http://test \
   bash "$ROOT/assets/ops/sanalcp-recovery-check" --restore-drill --json)"
 grep -q '"ok":true' <<< "$OUT"
-grep -q '"code":"restore_drill"' <<< "$OUT"
+grep -q '"status":"pass","code":"restore_drill"' <<< "$OUT"
 grep -q 'geçici DB' <<< "$OUT"
+if [[ -n "${SANALCP_DRILL_CONTAINER:-}" ]]; then
+  schemas="$("$MOCKBIN/mysql" -N -B -e \
+    "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = 'panel' OR schema_name REGEXP '^sanalcp_drill_';")"
+  [[ "$schemas" == 0 ]]
+fi
 echo "✓ kurtarma sağlık kontrolü sözleşme testi geçti"

@@ -88,6 +88,43 @@ func TestArchiveFailurePreservesExistingRecoveryPoint(t *testing.T) {
 	}
 }
 
+func TestArchiveUsesPrivateFiles(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if err := os.WriteFile(filepath.Join(bin, "mysqldump"), []byte("#!/bin/sh\nprintf '%s' '-- test dump'\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	tar := `#!/bin/sh
+set -eu
+test "$(stat -c %a "$8/databases/tenant_main.sql")" = 600
+printf archive > "$2"
+`
+	if err := os.WriteFile(filepath.Join(bin, "tar"), []byte(tar), 0700); err != nil {
+		t.Fatal(err)
+	}
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	mock.ExpectQuery(`SELECT DISTINCT db_name`).WithArgs(int64(7)).
+		WillReturnRows(sqlmock.NewRows([]string{"db_name"}).AddRow("tenant_main"))
+	path := filepath.Join(t.TempDir(), "backup.tar.gz")
+	if _, err := createArchive(context.Background(), db, 7, "example.test", "c_test", path); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0600 {
+		t.Fatalf("archive mode = %o, want 0600", info.Mode().Perm())
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestBackupFlowsRejectCommandFailure(t *testing.T) {
 	for _, flow := range []string{"manual", "automatic", "bulk"} {
 		for _, command := range []string{"mysqldump", "tar"} {

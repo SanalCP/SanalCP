@@ -50,7 +50,7 @@ func createArchive(ctx context.Context, db *sql.DB, domainID int64, domain, sk, 
 	}
 	for _, name := range databases {
 		dumpPath := filepath.Join(dbDir, name+".sql")
-		out, err := os.Create(dumpPath)
+		out, err := os.OpenFile(dumpPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if err != nil {
 			return 0, err
 		}

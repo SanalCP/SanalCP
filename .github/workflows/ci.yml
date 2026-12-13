@@ -38,6 +38,25 @@ jobs:
           bash scripts/recovery-check-test.sh
           bash scripts/demo-reset-test.sh
 
+  recovery-mariadb:
+    name: Kurtarma — geçici MariaDB'ye gerçek SQL geri yükleme
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: recovery-ci-only
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Dump'ı aç, satırı doğrula ve geçici şemanın temizlendiğini denetle
+        env:
+          SANALCP_DRILL_CONTAINER: ${{ job.services.mariadb.id }}
+        run: bash scripts/recovery-check-test.sh
+
   go:
     name: Go — vet, test, gofmt
     runs-on: ubuntu-latest
