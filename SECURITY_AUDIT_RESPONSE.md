@@ -32,6 +32,13 @@ Referanslar: [tehdit modeli](THREAT-MODEL.md), [API erişim envanteri](docs/API-
 **Yayın durumu:** Değişiklikler kaynakta. Üretim imzasıyla paketleme, hazırlık
 sunucusunda uçtan uca kurulum/yükseltme ve kontrollü yayın bekliyor.
 
+**Aday doğrulaması:** İzole ortamda `go vet` ve race testleri (68 paket),
+frontend lint/TypeScript/derleme ve 68 test, kurulum bootstrap sözleşmesi ve
+rollback kabul testi geçti. `0.9.97` deneme paketi geçici test anahtarıyla
+imzalandı; dosya özetleri ve paket içeriği doğrulandı. Güncel `govulncheck`,
+kaynakta ve aday binary'de bulgu döndürmedi; geliştirme bağımlılıkları dahil
+`npm audit` sonucu sıfırdı. Test imzası üretim için geçerli değildir.
+
 ---
 
 ## Kapalı bulgular (düzeltildi, üretimde)
