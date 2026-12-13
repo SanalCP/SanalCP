@@ -11,6 +11,18 @@ sayfa altbilgisinden görebilirsiniz.
 
 ---
 
+## Yayımlanmamış — 0.9.97 adayı
+
+- **Bağımlılıklar:** Go 1.26.12, go-chi, x/crypto ve frontend derleme/test
+  araçları güncellendi.
+- **Panel güvenliği:** JWT'lerde son kullanma zorunlu. Yeni API anahtarları
+  varsayılan 90 gün geçerli; mevcut anahtarların süreleri korunuyor.
+  Anahtar ve 2FA kurulum yanıtları önbelleğe alınmıyor.
+- **Erişim ve günlükler:** API rol/kapsam envanteri eklendi. Panel CSP'si
+  web worker'larını kapatıyor; erişim günlüğü URL, sorgu ve Referer tutmuyor.
+- **Yayın ve kurtarma:** Otomatik bağımlılık taraması, Dependabot, yayın
+  öncesi imza ve bütünlük kontrolleri ile izole MariaDB kurtarma testi eklendi.
+
 ## 0.9.x — Lisans numarası
 
 **0.9.96** (2026-12-07) — Panel ACME, PHP oturum temizliği, monitör çerezleri ve kota uyarıları

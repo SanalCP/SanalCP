@@ -7,6 +7,31 @@ ilgili commit referansı, yanlış/doğrulanamayan bulgular için reddiye gerek�
 > Rapor 2026-08-20'de yazıldı; bu yanıt 2026-08-21 itibarıyladır. Yeni bulgular bu dokümana
 > değil, ayrı issue/PR'lara girilir.
 
+## 2026-12-13 — Güvenlik çalışması ve yayın durumu
+
+Bu ek, Ağustos denetiminin yeni bir tam denetimi değildir. Tarihsel bulgu listesi
+aşağıda korunmuştur; güncel kaynakta değişen noktalar burada belirtilmiştir.
+
+- **Bağımlılıklar:** İlk OSV taramasında 32 kayıt (30 tekil bildirim) vardı.
+  Go ve frontend güncellemeleri `2556869` ile uygulandı. Sürüm adayı
+  doğrulamasında OSV, 547 paket/sürüm kaydında bildirim döndürmedi.
+- **Otomasyon:** `cd02be4` haftalık taramayı, Dependabot'u ve etiketteki commit
+  için yayın kapısını ekledi. GitHub API üzerinden Secret Scanning ve Push
+  Protection'ın etkin olduğu doğrulandı.
+- **Uygulama:** `2e35fa0` JWT, API anahtarı, 2FA, erişim günlüğü ve CSP
+  kontrollerini sıkılaştırdı. Tarihsel 4.1 ve 4.4 için güncel kaynak: panel
+  `frame-src` yalnız HTTPS'e izin verir, ana panel `script-src` içinde
+  `unsafe-eval` yoktur ve eklenti bundle rotası `RequireAuth` + `BayiVeUstu`
+  gerektirir. phpMyAdmin ve webmail ayrı CSP taşır.
+- **Operasyon:** `fe16103` yedek SQL çalışma dosyası izinlerini ve yayın imzası
+  kontrolünü sıkılaştırdı. CI için MariaDB kurtarma denemesi eklendi.
+
+Referanslar: [tehdit modeli](THREAT-MODEL.md), [API erişim envanteri](docs/API-ERISIM.md),
+[operasyon politikası](docs/OPERASYON-GUVENLIGI.md).
+
+**Yayın durumu:** Değişiklikler kaynakta. Üretim imzasıyla paketleme, hazırlık
+sunucusunda uçtan uca kurulum/yükseltme ve kontrollü yayın bekliyor.
+
 ---
 
 ## Kapalı bulgular (düzeltildi, üretimde)
