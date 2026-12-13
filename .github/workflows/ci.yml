@@ -67,7 +67,7 @@ jobs:
       # sürümü — stdlib açıkları yalnızca yamayla kapanır. go.mod'un dil sürümü
       # 1.26.0'dır (golang.org/x/crypto v0.56.0 `go 1.26.0` istiyor); binary de
       # 1.26 ile derlenir, çünkü 1.24 ve 1.25 hatları 1.27.0 çıkınca destekten düştü.
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           # go.mod'daki toolchain direktifiyle AYNI yama sürümü — stdlib
           # açıkları yalnız yamayla kapanır.
@@ -112,7 +112,7 @@ jobs:
           --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
       - name: Test internal auth dosyası
