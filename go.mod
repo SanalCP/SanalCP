@@ -2,7 +2,7 @@ module sanalcp
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 // Go 1.25 dil sürümüne geçerken DAVRANIŞ değişikliklerini bilerek sabitliyoruz.
 // (go direktifini bump'lamak, GODEBUG varsayılanlarını da 1.25'e taşır.)
@@ -61,21 +61,21 @@ godebug (
 
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
-	github.com/go-chi/chi/v5 v5.3.2
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-sql-driver/mysql v1.10.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/openwall/yescrypt-go v1.0.0
 	github.com/prometheus/client_golang v1.24.1
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
-	golang.org/x/crypto v0.56.0
-	golang.org/x/sys v0.47.0
+	golang.org/x/crypto v0.61.0
+	golang.org/x/sys v0.51.0
 )
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/klauspost/compress v1.19.2 // indirect
+	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/prometheus/client_model v0.6.2 // indirect
 	github.com/prometheus/common v0.70.1 // indirect
