@@ -11,7 +11,9 @@ sayfa altbilgisinden görebilirsiniz.
 
 ---
 
-## Yayımlanmamış — 0.9.97 adayı
+## 0.9.x — Lisans numarası
+
+**0.9.97** (2026-12-13) — Panel güvenliği, imzalı yayın ve kurtarma kontrolleri
 
 - **Bağımlılıklar:** Go 1.26.12, go-chi, x/crypto ve frontend derleme/test
   araçları güncellendi.
@@ -22,8 +24,6 @@ sayfa altbilgisinden görebilirsiniz.
   web worker'larını kapatıyor; erişim günlüğü URL, sorgu ve Referer tutmuyor.
 - **Yayın ve kurtarma:** Otomatik bağımlılık taraması, Dependabot, yayın
   öncesi imza ve bütünlük kontrolleri ile izole MariaDB kurtarma testi eklendi.
-
-## 0.9.x — Lisans numarası
 
 **0.9.96** (2026-12-07) — Panel ACME, PHP oturum temizliği, monitör çerezleri ve kota uyarıları
 

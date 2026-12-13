@@ -29,8 +29,10 @@ aşağıda korunmuştur; güncel kaynakta değişen noktalar burada belirtilmiş
 Referanslar: [tehdit modeli](THREAT-MODEL.md), [API erişim envanteri](docs/API-ERISIM.md),
 [operasyon politikası](docs/OPERASYON-GUVENLIGI.md).
 
-**Yayın durumu:** Değişiklikler kaynakta. Üretim imzasıyla paketleme, hazırlık
-sunucusunda uçtan uca kurulum/yükseltme ve kontrollü yayın bekliyor.
+**Yayın durumu:** `0.9.97` paketi mevcut yayın anahtarıyla imzalandı. İmzalı
+paketle bootstrap, güncelleme ön kontrolü ve geri alma senaryosu izole
+ortamda geçti. Gerçek temiz kurulum kapsam dışı bırakıldı; mevcut kurulumda
+yükseltmeyi operatör yayın sonrasında doğrulayacak.
 
 **Aday doğrulaması:** İzole ortamda `go vet` ve race testleri (68 paket),
 frontend lint/TypeScript/derleme ve 68 test, kurulum bootstrap sözleşmesi ve

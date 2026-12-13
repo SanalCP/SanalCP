@@ -1,6 +1,6 @@
 {
-  "son_surum": "0.9.96",
-  "duyuru": "Panel alan adı ACME düzeltmesi, panel SSL yenileme güvenlik ağı ve uyarıları, PHP oturum temizliği/izolasyonu, SanalCP-Monitor çerez yeniden kullanımı, disk/inode kota uyarıları ve nginx HTTP/2 iyileştirmeleri.",
+  "son_surum": "0.9.97",
+  "duyuru": "Go ve frontend güvenlik güncellemeleri, panel erişim kontrolleri, yedekleme ve imzalı yayın doğrulamaları.",
   "kritik": false,
-  "yayin_tarihi": "2026-12-07"
+  "yayin_tarihi": "2026-12-13"
 }
